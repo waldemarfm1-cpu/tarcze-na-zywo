@@ -78,7 +78,7 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='7';
+var VER='8';
 var TDID=DEFAULT_ID, N=8;
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 
@@ -165,8 +165,12 @@ function poll(myGen){
     last=Date.now();fails=0;ok=true;empty=false;
     var nb=[],ne=[],pending=ids.length;
     if(!pending){busy=nb;extra=ne;render();return;}
-    var ko=[];
+    var ko=[],gm=[];
     function finish(){
+      // mecze grupowe: najpierw na tarczę swojej grupy, nadmiar (kilka meczów z jednej grupy) na najniższe wolne tarcze
+      var gover=[];
+      gm.forEach(function(q){if(!nb[q.g]||!nb[q.g].a)nb[q.g]=q.v;else gover.push(q);});
+      gover.forEach(function(q){var f=-1;for(var i=0;i<N;i++){if(!nb[i]||!nb[i].a){f=i;break;}}if(f>=0)nb[f]=q.v;else ne.push(q.v);});
       // mecze pucharowe: najpierw na swoją tarczę (pozycja w drabince), nadmiar na najniższe wolne tarcze
       ko.sort(function(p,q){return p.tn-q.tn;});
       var over=[];
@@ -183,12 +187,12 @@ function poll(myGen){
     }
     ids.forEach(function(id){
       var m=/_rr_(\d+)_/.exec(id),g0=m?+m[1]:-1;
-      var old=(g0>=0&&g0<N)?(busy[g0]||{}):{};
+      var old={};for(var bi=0;bi<busy.length;bi++){if(busy[bi]&&busy[bi].id===id)old=busy[bi];}
       detail(id,function(d){
         if(myGen!==gen)return;
         var v=(d&&d.a)?d:null;
         if(v&&v.end){/* mecz zakonczony - tarcza wolna */}
-        else if(g0>=0&&g0<N){nb[g0]=v||old;}
+        else if(g0>=0&&g0<N){var gv=v||(old&&old.a?old:null);if(gv){gv=Object.assign({},gv);gv.sub='grupa '+(g0+1);gm.push({g:g0,v:gv});}}
         else if(v&&(v.tn!=null||(TDID==='t_UZhQ_9291'&&koPos(v.a,v.b)>=0))){
           var kp=(TDID==='t_UZhQ_9291')?koPos(v.a,v.b):-1;
           var pos=kp>=0?kp:Math.max(0,v.tn-1);
