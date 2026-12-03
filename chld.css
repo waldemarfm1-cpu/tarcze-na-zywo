@@ -63,3 +63,6 @@ body {
   background-color: var(--back-color);
   color: var(--text-color);
 }
+
+/* pasek tytułowy w kolorze klubu */
+#header { background-color: #b3161c !important; border-bottom: 2px solid #ffffff; }
