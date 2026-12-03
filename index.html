@@ -39,6 +39,9 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 .tag{font-size:clamp(10px,1.2vw,13px);color:var(--mut);font-weight:400}
 .warn{display:none;background:#3a2a10;color:#ffd58a;text-align:center;padding:4px;font-size:13px;flex:0 0 auto}
 
+.b{position:relative}
+.b::after{content:'';position:absolute;right:8px;bottom:8px;width:clamp(26px,3.4vw,52px);aspect-ratio:1;background:url(logo-chld.png) center/contain no-repeat;opacity:.5;pointer-events:none}
+.b>*{position:relative;z-index:1}
 .b.busy{cursor:pointer}
 .b.busy:hover{border-color:#ff6b7d}
 .hint2{font-size:clamp(9px,1vw,12px);color:var(--mut);font-weight:400}
@@ -78,7 +81,7 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='8';
+var VER='9';
 var TDID=DEFAULT_ID, N=8;
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 
