@@ -81,8 +81,8 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='10';
-var TDID=DEFAULT_ID, N=8;
+var VER='11';
+var TDID=DEFAULT_ID, N=8, BPG=2; /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
 function loadAsg(){try{asg=JSON.parse(localStorage.getItem('asg_'+TDID)||'{}')||{};}catch(e){asg={};}freed={};waiting=[];}
@@ -97,7 +97,7 @@ function parseId(s){
 function loadSettings(){
   var id=parseId(qs('id')),n=+qs('n');
   if(!id){try{var o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){id=o.id;n=n||o.n;}}catch(e){}}
-  if(id)TDID=id;if(n>=1&&n<=24)N=n;
+  if(id)TDID=id;if(n>=1&&n<=24)N=n;var bp=+qs('bpg');if(bp>=1&&bp<=8)BPG=bp;
 }
 function saveSettings(){
   try{localStorage.setItem(KEY,JSON.stringify({id:TDID,n:N}));}catch(e){}
@@ -176,13 +176,22 @@ function poll(myGen){
     function finish(){
       // mecze grupowe: najpierw na tarczę swojej grupy, nadmiar (kilka meczów z jednej grupy) na najniższe wolne tarcze
       var gover=[];
-      gm.forEach(function(q){if(!nb[q.g]||!nb[q.g].a)nb[q.g]=q.v;else gover.push(q);});
-      gover.forEach(function(q){var f=-1;for(var i=0;i<N;i++){if(!nb[i]||!nb[i].a){f=i;break;}}if(f>=0)nb[f]=q.v;else ne.push(q.v);});
+      var isFreeG=function(i){return i>=0&&i<N&&(!nb[i]||!nb[i].a);};
+      gm.sort(function(p,q){return p.v.id<q.v.id?-1:p.v.id>q.v.id?1:0;});
+      var gliveIds={};gm.forEach(function(q){gliveIds[q.v.id]=1;});
+      Object.keys(asg).forEach(function(k){if(/_rr_/.test(k)&&!gliveIds[k])delete asg[k];});
+      gm.forEach(function(q){
+        var lo=q.g*BPG,hi=Math.min(N,lo+BPG),b=-1,a=asg[q.v.id];
+        if(a!=null&&a>=lo&&a<hi&&isFreeG(a))b=a;
+        else for(var i=lo;i<hi;i++){if(isFreeG(i)){b=i;break;}}
+        if(b>=0){nb[b]=q.v;asg[q.v.id]=b;}else gover.push(q);
+      });
+      gover.forEach(function(q){var f=-1;for(var i=0;i<N;i++){if(isFreeG(i)){f=i;break;}}if(f>=0){nb[f]=q.v;asg[q.v.id]=f;}else ne.push(q.v);});
       // mecze pucharowe: mecz zostaje na tarczy, na której się zaczął; nowy mecz wchodzi na tarczę,
       // która zwolniła się najwcześniej (pierwsze mecze 1..N - na tarczę o swoim numerze)
       ko.sort(function(p,q){return p.tn-q.tn;});
       var liveIds={};ko.forEach(function(v){liveIds[v.id]=1;});
-      Object.keys(asg).forEach(function(k){if(!liveIds[k])delete asg[k];});
+      Object.keys(asg).forEach(function(k){if(!/_rr_/.test(k)&&!liveIds[k])delete asg[k];});
       var isFree=function(i){return i>=0&&i<N&&(!nb[i]||!nb[i].a);};
       var pend=[];waiting=[];
       ko.forEach(function(v){
@@ -206,7 +215,7 @@ function poll(myGen){
         if(myGen!==gen)return;
         var v=(d&&d.a)?d:null;
         if(v&&v.end){/* mecz zakonczony - tarcza wolna */}
-        else if(g0>=0&&g0<N){var gv=v||(old&&old.a?old:null);if(gv){gv=Object.assign({},gv);gv.sub='grupa '+(g0+1);gm.push({g:g0,v:gv});}}
+        else if(g0>=0&&g0*BPG<N){var gv=v||(old&&old.a?old:null);if(gv){gv=Object.assign({},gv);gv.sub='grupa '+(g0+1);gm.push({g:g0,v:gv});}}
         else if(v&&(v.tn!=null||(TDID==='t_UZhQ_9291'&&koPos(v.a,v.b)>=0))){
           var kp=(TDID==='t_UZhQ_9291')?koPos(v.a,v.b):-1;
           var pos=kp>=0?kp:Math.max(0,v.tn-1);
