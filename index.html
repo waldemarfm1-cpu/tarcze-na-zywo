@@ -37,9 +37,11 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 .pl i.av{font-style:normal;font-weight:600;font-size:.7em;color:#9fb3c8;margin-left:4px}
 .mm{width:100%;display:flex;flex-direction:column;gap:2px}
 .tag{font-size:clamp(10px,1.2vw,13px);color:var(--mut);font-weight:400}
-.nx{display:none;background:#15202c;color:#c9d9ea;padding:3px 12px;font-size:clamp(11px,1.2vw,14px);border-bottom:1px solid var(--line);flex:0 0 auto}
-.nx.on{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:1px 22px}
-.nx b{color:#8fb4da;font-weight:700;white-space:nowrap}.nx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw}.nx i{display:none}
+.nx{display:none;background:#15202c;color:#e3edf8;padding:6px 14px;font-size:clamp(13px,1.55vw,22px);font-weight:600;border-bottom:1px solid var(--line);flex:0 0 auto}
+.nx.on{display:grid;grid-template-columns:1fr 1fr;gap:3px 24px}
+.nx b{grid-column:1/-1;text-align:center;color:#8fb4da;font-weight:700;font-size:.75em;letter-spacing:.04em;text-transform:uppercase}
+.nx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nx i{display:none}
+@media(max-width:700px){.nx.on{grid-template-columns:1fr}}
 .warn{display:none;background:#3a2a10;color:#ffd58a;text-align:center;padding:4px;font-size:13px;flex:0 0 auto}
 
 .b{position:relative}
@@ -85,7 +87,7 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='12';
+var VER='13';
 var TDID=DEFAULT_ID, N=8, BPG=2; /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
