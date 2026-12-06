@@ -76,7 +76,7 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 <div class="set" id="set">
   <label>Link do turnieju z n01:</label>
   <input class="l" id="link" placeholder="https://n01darts.com/n01/tournament/comp.php?id=..." >
-  <label>Liczba tarcz:</label><input class="n" id="num" type="number" min="1" max="24" value="8">
+  <label>Liczba tarcz:</label><input class="n" id="num" type="number" min="1" max="8" value="8">
   <button id="load">Wczytaj turniej</button>
 </div>
 <div class="nx" id="nx"></div>
@@ -87,8 +87,10 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='28';
-var TDID=DEFAULT_ID, N=8, BPG=2; /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
+var VER='29';
+var TDID=DEFAULT_ID, N=8, BPG=2, LATEB=[1,4], SPB=[0,2,4,6]; /* LATEB: tarcze (od 0) dla polfinalow/finalu/o 3. miejsce; SPB: tarcze co druga dla cwierćfinalow */
+function lst(a){return a.map(function(x){return x+1;}).join(', ');}
+function parseBoards(v,max){var r=[];String(v||'').split(',').forEach(function(x){var n=+x;if(n>=1&&n<=max&&r.indexOf(n-1)<0)r.push(n-1);});return r;} /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
 var nxLeft=0, rrData=null, rrAt=0, nxBusy={}, nextList=[], nextSoon=[], NX=3;
@@ -150,7 +152,7 @@ function computeNext(){
         if(ls.length){
           var sz2=rw.length;
           nextSoon.push({label:sz2>=16?'Top '+sz2:sz2===8?'Ćwierćfinał':sz2===4?'Półfinał':sz2===2?'Finał':'Drabinka',lines:ls.slice(0,4)});
-          if(sz2===2&&!((j.t3_table||[])[0]||[])[0])nextSoon.push({label:'Mecz o 3. miejsce',lines:['przegrani półfinałów'],plain:true,fixed:4});
+          if(sz2===2&&!((j.t3_table||[])[0]||[])[0])nextSoon.push({label:'Mecz o 3. miejsce',lines:['przegrani półfinałów'],plain:true,fixed:LATEB[Math.min(1,LATEB.length-1)]});
           if(sz2===4)nextSoon.push({label:'Później',lines:['Finał','Mecz o 3. miejsce'],plain:true});
           break;
         }
@@ -184,7 +186,7 @@ function parseId(s){
 function loadSettings(){
   var id=parseId(qs('id')),n=+qs('n');
   if(!id){try{var o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){id=o.id;n=n||o.n;}}catch(e){}}
-  if(id)TDID=id;if(n>=1&&n<=24)N=n;var bp=+qs('bpg');if(bp>=1&&bp<=8)BPG=bp;var nxp=+qs('nx');if(nxp>=1&&nxp<=3)NX=nxp;
+  if(id)TDID=id;if(n>=1&&n<=8)N=n;var lb=parseBoards(qs('late'),8);if(lb.length)LATEB=lb;var sb=parseBoards(qs('sp'),8);if(sb.length)SPB=sb;var bp=+qs('bpg');if(bp>=1&&bp<=8)BPG=bp;var nxp=+qs('nx');if(nxp>=1&&nxp<=3)NX=nxp;
 }
 function saveSettings(){
   try{localStorage.setItem(KEY,JSON.stringify({id:TDID,n:N}));}catch(e){}
@@ -242,17 +244,17 @@ function render(){
     its.forEach(function(it){
       if(it.o.g>=0){for(var i=it.o.g*BPG;i<Math.min(N,it.o.g*BPG+BPG);i++){if(fb.indexOf(i)>=0&&!used[i]){it.b=i;used[i]=1;break;}}}});
     its.forEach(function(it){
-      if(it.o.late){for(var k=0;k<fb.length;k++){if((fb[k]===1||fb[k]===4)&&!used[fb[k]]){it.b=fb[k];used[fb[k]]=1;break;}}}
-      else if(it.o.sp){for(var k=0;k<fb.length;k++){if(fb[k]%2===0&&!used[fb[k]]){it.b=fb[k];used[fb[k]]=1;break;}}}});
+      if(it.o.late){for(var k=0;k<fb.length;k++){if(LATEB.indexOf(fb[k])>=0&&fb[k]<N&&!used[fb[k]]){it.b=fb[k];used[fb[k]]=1;break;}}}
+      else if(it.o.sp){for(var k=0;k<fb.length;k++){if(SPB.indexOf(fb[k])>=0&&fb[k]<N&&!used[fb[k]]){it.b=fb[k];used[fb[k]]=1;break;}}}});
     its.forEach(function(it){
       if(it.b<0&&!it.o.sp)for(var k=0;k<fb.length;k++){if(!used[fb[k]]){it.b=fb[k];used[fb[k]]=1;break;}}});
     var lab=function(o){return o.g<0?esc(o.label):'Gr. '+(o.g+1);};
     its.filter(function(z){return z.b>=0;}).sort(function(x,y){return x.b-y.b;}).forEach(function(it){
       lines.push('<span><u>Tarcza '+(it.b+1)+'</u> · '+lab(it.o)+': '+esc(it.p)+'</span>');});
-    its.filter(function(z){return z.b<0;}).forEach(function(it){lines.push('<span><u style="opacity:.6">czeka na tarczę '+(it.o.late?'2 lub 5':it.o.sp?'1, 3, 5 lub 7':'')+'</u> · '+lab(it.o)+': '+esc(it.p)+'</span>');});
+    its.filter(function(z){return z.b<0;}).forEach(function(it){lines.push('<span><u style="opacity:.6">czeka na tarczę '+(it.o.late?lst(LATEB):it.o.sp?lst(SPB):'')+'</u> · '+lab(it.o)+': '+esc(it.p)+'</span>');});
     nextSoon.forEach(function(w){
       var late=(w.label==='Półfinał'||w.label==='Później'||w.label==='Finał');
-      var cand=late?[1,4]:[0,4,2,6].filter(function(x){return x<N;});
+      var cand=late?LATEB.slice():SPB.filter(function(x){return x<N;});
       if(!late)cand.sort(function(x,y){var fx=fb.indexOf(x)>=0?0:1,fy=fb.indexOf(y)>=0?0:1;return fx-fy;});
       var txt=w.lines.map(function(l,ix){var bd=(w.fixed!=null)?w.fixed:cand[ix];return (w.plain?esc(l):l)+(bd!=null?' – <u>tarcza '+(bd+1)+'</u>':'');});
       lines.push('<span style="opacity:.9"><u>Wkrótce</u> · '+esc(w.label)+': '+txt.join(w.plain?' &nbsp;|&nbsp; ':' &nbsp;|&nbsp; ')+'</span>');});
@@ -306,13 +308,13 @@ function poll(myGen){
       // mecze pucharowe: mecz zostaje na tarczy, na której się zaczął; nowy mecz wchodzi na tarczę,
       // która zwolniła się najwcześniej (pierwsze mecze 1..N - na tarczę o swoim numerze)
       var pinFor=function(id){
-        if(/_t3_|3rd|bronze/i.test(id))return 4;
+        if(/_t3_|3rd|bronze/i.test(id))return LATEB[Math.min(1,LATEB.length-1)];
         var m=/_t_(\d+)_([^_]+)_([^_]+)$/.exec(id);
         if(!m||!rrData||!rrData.t_table)return null;
         var row=rrData.t_table[+m[1]];if(!row)return null;
         var sz=row.length;if(sz>4)return null;
         var ix=Math.floor(Math.max(row.indexOf(m[2]),row.indexOf(m[3]))/2);
-        return sz===4?(ix===0?1:4):(sz===2?1:null);};
+        return sz===4?LATEB[Math.min(ix,LATEB.length-1)]:(sz===2?LATEB[0]:null);};
       ko.forEach(function(v){v.pin=pinFor(v.id);});
       ko.sort(function(p,q){return p.tn-q.tn;});
       var liveIds={};ko.forEach(function(v){liveIds[v.id]=1;});
@@ -378,7 +380,7 @@ document.getElementById('load').onclick=function(){
   var id=parseId(document.getElementById('link').value),n=+document.getElementById('num').value;
   if(!id){document.getElementById('link').style.borderColor='#d6384a';return;}
   document.getElementById('link').style.borderColor='';
-  TDID=id;N=(n>=1&&n<=24)?n:8;saveSettings();
+  TDID=id;N=(n>=1&&n<=8)?n:8;saveSettings();
   document.getElementById('set').classList.remove('open');start();
 };
 
