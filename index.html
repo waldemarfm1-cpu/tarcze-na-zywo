@@ -87,7 +87,7 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='22';
+var VER='23';
 var TDID=DEFAULT_ID, N=8, BPG=2; /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
@@ -136,6 +136,13 @@ function computeNext(){
         kp.push(np+' – '+nq);
       }
       if(kp.length){nxLeft++;var sz=row.length;out.push({g:-1,sp:sz<=8,label:sz>=16?'Top '+sz:sz===8?'Ćwierćfinał':sz===4?'Półfinał':sz===2?'Finał':'Drabinka',picks:kp.slice(0,4)});}
+    }
+    // mecz o 3. miejsce: przegrani polfinalow
+    var t3=(j.t3_table||[])[0]||[];
+    if(t3.length>=2&&t3[0]&&t3[1]&&t3[0]!==t3[1]){
+      var started=tr.some(function(r){return r&&((r[t3[0]]&&r[t3[0]][t3[1]]!=null)||(r[t3[1]]&&r[t3[1]][t3[0]]!=null));});
+      var n3=nm[t3[0]]||t3[0],n4=nm[t3[1]]||t3[1];
+      if(!started&&!playing[n3]&&!playing[n4]){nxLeft++;out.push({g:-1,sp:true,label:'Mecz o 3. miejsce',picks:[n3+' – '+n4]});}
     }
   }catch(e){}
   return out;
