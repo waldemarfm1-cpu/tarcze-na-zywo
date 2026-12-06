@@ -70,3 +70,7 @@ body {
 /* licznik n01: tabela wyników ma jasne tło, więc tekst musi być ciemny */
 .score_table td, .score_table th, .score_table span { color: #1b1b1f; }
 .score_table .score_round { color: #5a5a62; }
+
+/* statystyki (srednie) musza byc czytelne: w drabinie na czerwonym tle, w tabelach na czarnym */
+.t_avg, .r_avg { color: #ffffff !important; opacity: 1 !important; font-weight: 600; }
+.rr_name .t_avg, .rr_result .r_avg, td .t_avg, td .r_avg { color: #ffb3b8 !important; }
