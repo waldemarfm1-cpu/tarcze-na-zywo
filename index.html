@@ -87,7 +87,7 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='25';
+var VER='26';
 var TDID=DEFAULT_ID, N=8, BPG=2; /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
@@ -135,7 +135,7 @@ function computeNext(){
         if(playing[np]||playing[nq])continue;
         kp.push(np+' – '+nq);
       }
-      if(kp.length){nxLeft++;var sz=row.length;out.push({g:-1,sp:sz<=8,label:sz>=16?'Top '+sz:sz===8?'Ćwierćfinał':sz===4?'Półfinał':sz===2?'Finał':'Drabinka',picks:kp.slice(0,4)});}
+      if(kp.length){nxLeft++;var sz=row.length;out.push({g:-1,sp:sz<=8,late:sz<=4,label:sz>=16?'Top '+sz:sz===8?'Ćwierćfinał':sz===4?'Półfinał':sz===2?'Finał':'Drabinka',picks:kp.slice(0,4)});}
     }
     // wkrotce: najblizsza runda, w ktorej brakuje jeszcze graczy (oczekuje na wyniki)
     if(tr[0]&&Object.keys(tr[0]).length){
@@ -160,7 +160,7 @@ function computeNext(){
     if(t3.length>=2&&t3[0]&&t3[1]&&t3[0]!==t3[1]){
       var started=tr.some(function(r){return r&&((r[t3[0]]&&r[t3[0]][t3[1]]!=null)||(r[t3[1]]&&r[t3[1]][t3[0]]!=null));});
       var n3=nm[t3[0]]||t3[0],n4=nm[t3[1]]||t3[1];
-      if(!started&&!playing[n3]&&!playing[n4]){nxLeft++;out.push({g:-1,sp:true,label:'Mecz o 3. miejsce',picks:[n3+' – '+n4]});}
+      if(!started&&!playing[n3]&&!playing[n4]){nxLeft++;out.push({g:-1,sp:true,late:true,label:'Mecz o 3. miejsce',picks:[n3+' – '+n4]});}
     }
   }catch(e){}
   return out;
@@ -241,15 +241,16 @@ function render(){
     its.forEach(function(it){
       if(it.o.g>=0){for(var i=it.o.g*BPG;i<Math.min(N,it.o.g*BPG+BPG);i++){if(fb.indexOf(i)>=0&&!used[i]){it.b=i;used[i]=1;break;}}}});
     its.forEach(function(it){
-      if(it.o.sp){for(var k=0;k<fb.length;k++){if(fb[k]%2===0&&!used[fb[k]]){it.b=fb[k];used[fb[k]]=1;break;}}}});
+      if(it.o.late){for(var k=0;k<fb.length;k++){if((fb[k]===1||fb[k]===5)&&!used[fb[k]]){it.b=fb[k];used[fb[k]]=1;break;}}}
+      else if(it.o.sp){for(var k=0;k<fb.length;k++){if(fb[k]%2===0&&!used[fb[k]]){it.b=fb[k];used[fb[k]]=1;break;}}}});
     its.forEach(function(it){
       if(it.b<0&&!it.o.sp)for(var k=0;k<fb.length;k++){if(!used[fb[k]]){it.b=fb[k];used[fb[k]]=1;break;}}});
     var lab=function(o){return o.g<0?esc(o.label):'Gr. '+(o.g+1);};
     its.filter(function(z){return z.b>=0;}).sort(function(x,y){return x.b-y.b;}).forEach(function(it){
       lines.push('<span><u>Tarcza '+(it.b+1)+'</u> · '+lab(it.o)+': '+esc(it.p)+'</span>');});
-    its.filter(function(z){return z.b<0;}).forEach(function(it){lines.push('<span><u style="opacity:.6">czeka na tarczę '+(it.o.sp?'1, 3, 5 lub 7':'')+'</u> · '+lab(it.o)+': '+esc(it.p)+'</span>');});
+    its.filter(function(z){return z.b<0;}).forEach(function(it){lines.push('<span><u style="opacity:.6">czeka na tarczę '+(it.o.late?'2 lub 6':it.o.sp?'1, 3, 5 lub 7':'')+'</u> · '+lab(it.o)+': '+esc(it.p)+'</span>');});
     nextSoon.forEach(function(w){
-      var cand=[0,4,2,6].filter(function(x){return x<N;});
+      var cand=(w.label==='Półfinał'||w.label==='Później'||w.label==='Finał')?[1,5]:[0,4,2,6].filter(function(x){return x<N;});
       cand.sort(function(x,y){var fx=fb.indexOf(x)>=0?0:1,fy=fb.indexOf(y)>=0?0:1;return fx-fy;});
       var txt=w.lines.map(function(l,ix){var bd=cand[ix];return (w.plain?esc(l):l)+(bd!=null?' – <u>tarcza '+(bd+1)+'</u>':'');});
       lines.push('<span style="opacity:.9"><u>Wkrótce</u> · '+esc(w.label)+': '+txt.join(w.plain?' &nbsp;|&nbsp; ':' &nbsp;|&nbsp; ')+'</span>');});
