@@ -87,7 +87,7 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='27';
+var VER='28';
 var TDID=DEFAULT_ID, N=8, BPG=2; /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
@@ -150,6 +150,7 @@ function computeNext(){
         if(ls.length){
           var sz2=rw.length;
           nextSoon.push({label:sz2>=16?'Top '+sz2:sz2===8?'Ćwierćfinał':sz2===4?'Półfinał':sz2===2?'Finał':'Drabinka',lines:ls.slice(0,4)});
+          if(sz2===2&&!((j.t3_table||[])[0]||[])[0])nextSoon.push({label:'Mecz o 3. miejsce',lines:['przegrani półfinałów'],plain:true,fixed:4});
           if(sz2===4)nextSoon.push({label:'Później',lines:['Finał','Mecz o 3. miejsce'],plain:true});
           break;
         }
@@ -253,7 +254,7 @@ function render(){
       var late=(w.label==='Półfinał'||w.label==='Później'||w.label==='Finał');
       var cand=late?[1,4]:[0,4,2,6].filter(function(x){return x<N;});
       if(!late)cand.sort(function(x,y){var fx=fb.indexOf(x)>=0?0:1,fy=fb.indexOf(y)>=0?0:1;return fx-fy;});
-      var txt=w.lines.map(function(l,ix){var bd=cand[ix];return (w.plain?esc(l):l)+(bd!=null?' – <u>tarcza '+(bd+1)+'</u>':'');});
+      var txt=w.lines.map(function(l,ix){var bd=(w.fixed!=null)?w.fixed:cand[ix];return (w.plain?esc(l):l)+(bd!=null?' – <u>tarcza '+(bd+1)+'</u>':'');});
       lines.push('<span style="opacity:.9"><u>Wkrótce</u> · '+esc(w.label)+': '+txt.join(w.plain?' &nbsp;|&nbsp; ':' &nbsp;|&nbsp; ')+'</span>');});
     if(!its.length&&!nextSoon.length&&fb.length&&nxLeft>0)lines.push('<span><u style="opacity:.7">Wolne tarcze: '+fb.map(function(x){return x+1;}).sort(function(a,b){return a-b;}).join(', ')+'</u> · <em>brak meczu do puszczenia – pary jeszcze grają</em></span>');
     if(lines.length){nx.className='nx on';nx.innerHTML='<b>Co puścić teraz</b>'+lines.join('');}else nx.className='nx';
