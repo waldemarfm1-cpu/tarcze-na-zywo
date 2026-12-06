@@ -81,9 +81,12 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='9';
+var VER='10';
 var TDID=DEFAULT_ID, N=8;
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
+var asg={}, freed={}, waiting=[];
+function loadAsg(){try{asg=JSON.parse(localStorage.getItem('asg_'+TDID)||'{}')||{};}catch(e){asg={};}freed={};waiting=[];}
+function saveAsg(){try{localStorage.setItem('asg_'+TDID,JSON.stringify(asg));}catch(e){}}
 
 function qs(k){var m=new RegExp('[?&]'+k+'=([^&#]*)').exec(location.search);return m?decodeURIComponent(m[1]):'';}
 function parseId(s){
@@ -144,6 +147,7 @@ function render(){
   var w=document.getElementById('warn');
   if(fails>=3){w.style.display='block';w.textContent='Brak połączenia z n01 – pokazuję ostatni znany stan'+(last?' z '+hhmm(last):'')+'.';}
   else if(empty){w.style.display='block';w.textContent='Nie widzę tego turnieju w n01 – sprawdź link w ustawieniach (⚙).';}
+  else if(waiting.length){w.style.display='block';w.textContent='Czeka na wolną tarczę: '+waiting.map(function(v){return v.a+' – '+v.b;}).join(' · ');}
   else w.style.display='none';
 }
 function detail(id,done){
@@ -167,25 +171,32 @@ function poll(myGen){
     try{ids=JSON.parse(x.responseText);if(!Array.isArray(ids))throw 0;}catch(e){fails++;empty=(x.status===200);render();return;}
     last=Date.now();fails=0;ok=true;empty=false;
     var nb=[],ne=[],pending=ids.length;
-    if(!pending){busy=nb;extra=ne;render();return;}
+    if(!pending){for(var q=0;q<N;q++){if(busy[q]&&busy[q].a)freed[q]=Date.now();}asg={};waiting=[];saveAsg();busy=nb;extra=ne;render();return;}
     var ko=[],gm=[];
     function finish(){
       // mecze grupowe: najpierw na tarczę swojej grupy, nadmiar (kilka meczów z jednej grupy) na najniższe wolne tarcze
       var gover=[];
       gm.forEach(function(q){if(!nb[q.g]||!nb[q.g].a)nb[q.g]=q.v;else gover.push(q);});
       gover.forEach(function(q){var f=-1;for(var i=0;i<N;i++){if(!nb[i]||!nb[i].a){f=i;break;}}if(f>=0)nb[f]=q.v;else ne.push(q.v);});
-      // mecze pucharowe: najpierw na swoją tarczę (pozycja w drabince), nadmiar na najniższe wolne tarcze
+      // mecze pucharowe: mecz zostaje na tarczy, na której się zaczął; nowy mecz wchodzi na tarczę,
+      // która zwolniła się najwcześniej (pierwsze mecze 1..N - na tarczę o swoim numerze)
       ko.sort(function(p,q){return p.tn-q.tn;});
-      var over=[];
+      var liveIds={};ko.forEach(function(v){liveIds[v.id]=1;});
+      Object.keys(asg).forEach(function(k){if(!liveIds[k])delete asg[k];});
+      var isFree=function(i){return i>=0&&i<N&&(!nb[i]||!nb[i].a);};
+      var pend=[];waiting=[];
       ko.forEach(function(v){
-        var g=v.tn%N;
-        if(!nb[g]||!nb[g].a){nb[g]=v;}else over.push(v);
+        var b=asg[v.id];
+        if(b!=null&&isFree(b))nb[b]=v;else{delete asg[v.id];pend.push(v);}
       });
-      over.forEach(function(v){
-        var free=-1;for(var i=0;i<N;i++){if(!nb[i]||!nb[i].a){free=i;break;}}
-        if(free>=0){nb[free]=v;}
-        else{var h=nb[v.tn%N];h.more=(h.more||0)+1;}
+      pend.forEach(function(v){
+        var b=-1;
+        if(v.tn<N&&isFree(v.tn))b=v.tn;
+        else{var bt=0;for(var i=0;i<N;i++){if(isFree(i)){var t=freed[i]||0;if(b<0||t<bt){b=i;bt=t;}}}}
+        if(b>=0){nb[b]=v;asg[v.id]=b;}else waiting.push(v);
       });
+      for(var fi=0;fi<N;fi++){var wasB=busy[fi]&&busy[fi].a,nowB=nb[fi]&&nb[fi].a;if(wasB&&!nowB)freed[fi]=Date.now();}
+      saveAsg();
       busy=nb;extra=ne;render();
     }
     ids.forEach(function(id){
@@ -211,7 +222,7 @@ function poll(myGen){
   x.send();
 }
 function start(){
-  gen++;busy=[];extra=[];last=0;fails=0;ok=false;empty=false;
+  gen++;busy=[];extra=[];loadAsg();last=0;fails=0;ok=false;empty=false;
   document.getElementById('title').textContent='🎯 Tarcze na żywo';
   document.title='Tarcze na żywo';
   render();
