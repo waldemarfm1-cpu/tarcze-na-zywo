@@ -66,3 +66,7 @@ body {
 
 /* pasek tytułowy w kolorze klubu */
 #header { background-color: #b3161c !important; border-bottom: 2px solid #ffffff; }
+
+/* licznik n01: tabela wyników ma jasne tło, więc tekst musi być ciemny */
+.score_table td, .score_table th, .score_table span { color: #1b1b1f; }
+.score_table .score_round { color: #5a5a62; }
