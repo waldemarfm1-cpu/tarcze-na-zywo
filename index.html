@@ -87,7 +87,7 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='15';
+var VER='16';
 var TDID=DEFAULT_ID, N=8, BPG=2; /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
@@ -120,6 +120,24 @@ function computeNext(){
     });
     if(picks.length)out.push({g:g,picks:picks});
   }
+  // drabinka: pary znane (oba miejsca wypelnione), bez wpisu w wynikach = jeszcze nie puszczone, bez graczy z trwajacych meczow
+  try{
+    var tt=j.t_table||[],tr=j.t_result||[],playing={};
+    busy.concat(extra).forEach(function(v){if(v&&v.a){playing[v.a]=1;playing[v.b]=1;}});
+    for(var k=0;k<tt.length;k++){
+      var row=tt[k]||[],rres=tr[k]||{},kp=[];
+      if(row.length<2)continue;
+      for(var i=0;i+1<row.length;i+=2){
+        var p=row[i],q=row[i+1];
+        if(!p||!q||p===q)continue;
+        if(rres[p]&&rres[p][q]!=null)continue;
+        var np=nm[p]||p,nq=nm[q]||q;
+        if(playing[np]||playing[nq])continue;
+        kp.push(np+' – '+nq);
+      }
+      if(kp.length){nxLeft++;var sz=row.length;out.push({g:-1,label:sz>=16?'Top '+sz:sz===8?'Ćwierćfinał':sz===4?'Półfinał':sz===2?'Finał':'Drabinka',picks:kp.slice(0,4)});}
+    }
+  }catch(e){}
   return out;
 }
 function setNxBusy(list){
@@ -190,7 +208,7 @@ function render(){
   var nx=document.getElementById('nx');
   if(nextList.length&&ok&&fails<3){
     nx.className='nx on';
-    nx.innerHTML='<b>Następne mecze'+(function(){var f=[];for(var i=0;i<N;i++)if(!busy[i]||!busy[i].a)f.push(i+1);return f.length?' · wolna tarcza: '+f.join(', '):'';})()+'</b>'+nextList.map(function(o){return '<span>Gr. '+(o.g+1)+': '+o.picks.map(esc).join(' &nbsp;|&nbsp; ')+'</span>';}).join('<i>•</i>');
+    nx.innerHTML='<b>Następne mecze'+(function(){var f=[];for(var i=0;i<N;i++)if(!busy[i]||!busy[i].a)f.push(i+1);return f.length?' · wolna tarcza: '+f.join(', '):'';})()+'</b>'+nextList.map(function(o){return '<span>'+(o.g<0?esc(o.label):'Gr. '+(o.g+1))+': '+o.picks.map(esc).join(' &nbsp;|&nbsp; ')+'</span>';}).join('<i>•</i>');
   }else if(rrData&&nxLeft>0&&ok&&fails<3){
     nx.className='nx on';
     nx.innerHTML='<b>Następne mecze</b><span style="grid-column:1/-1;text-align:center;opacity:.85">chwilowo brak – wolne pary grają jeszcze na tarczach</span>';
