@@ -40,7 +40,7 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 .nx{display:none;background:#15202c;color:#e3edf8;padding:6px 14px;font-size:clamp(13px,1.55vw,22px);font-weight:600;border-bottom:1px solid var(--line);flex:0 0 auto}
 .nx.on{display:grid;grid-template-columns:1fr 1fr;gap:3px 24px}
 .nx b{grid-column:1/-1;text-align:center;color:#8fb4da;font-weight:700;font-size:.75em;letter-spacing:.04em;text-transform:uppercase}
-.nx u{text-decoration:none;color:#ffd58a;font-weight:800}.nx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nx i{display:none}
+.nx em{font-style:normal;opacity:.65}.nx u{text-decoration:none;color:#ffd58a;font-weight:800}.nx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nx i{display:none}
 @media(max-width:700px){.nx.on{grid-template-columns:1fr}}
 .warn{display:none;background:#3a2a10;color:#ffd58a;text-align:center;padding:4px;font-size:13px;flex:0 0 auto}
 
@@ -87,7 +87,7 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='17';
+var VER='18';
 var TDID=DEFAULT_ID, N=8, BPG=2; /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
@@ -108,17 +108,17 @@ function computeNext(){
   var nm={};(j.entry_list||[]).forEach(function(e){nm[e.tpid]=e.name;});
   nxLeft=0;
   for(var g=0;g<j.rr_seq.length;g++){
-    var seq=j.rr_seq[g]||[],res=j.rr_result[g]||{},taken={},picks=[];
+    var seq=j.rr_seq[g]||[],res=j.rr_result[g]||{},taken={},picks=[],leftG=0;
     seq.forEach(function(pr){
-      if(picks.length>=NX)return;
       var a=pr[0],b=pr[1];
       var ra=res[a]&&res[a][b]?+res[a][b].r||0:0,rb=res[b]&&res[b][a]?+res[b][a].r||0:0;
       if(ra>=need||rb>=need)return; // mecz rozegrany do konca
-      nxLeft++;
+      nxLeft++;leftG++;
+      if(picks.length>=NX)return;
       if(nxBusy[g+'|'+a]||nxBusy[g+'|'+b]||taken[a]||taken[b])return;
       taken[a]=taken[b]=1;picks.push((nm[a]||a)+' – '+(nm[b]||b));
     });
-    if(picks.length)out.push({g:g,picks:picks});
+    if(picks.length)out.push({g:g,picks:picks,left:leftG});
   }
   // drabinka: pary znane (oba miejsca wypelnione), bez wpisu w wynikach = jeszcze nie puszczone, bez graczy z trwajacych meczow
   try{
@@ -206,23 +206,22 @@ function render(){
   var dot=ok&&fails<3?'on':fails>=3?'err':'';
   document.getElementById('meta').innerHTML='<span class="dot '+dot+'"></span>'+(last?'aktualizacja: '+hhmm(last):'łączenie…');
   var nx=document.getElementById('nx');
-  if(nextList.length&&ok&&fails<3){
+  var fb=[];for(var fi=0;fi<N;fi++)if(!busy[fi]||!busy[fi].a)fb.push(fi);
+  fb.sort(function(x,y){return (freed[x]||0)-(freed[y]||0);});
+  if((nextList.length||(fb.length&&rrData&&nxLeft>0))&&ok&&fails<3){
+    var its=[],used={},lines=[];
+    nextList.slice().sort(function(x,y){return (x.g<0?-1:0)-(y.g<0?-1:0)||(y.left||0)-(x.left||0);}).forEach(function(o){o.picks.forEach(function(p){its.push({o:o,p:p,b:-1});});});
+    its.forEach(function(it){
+      if(it.o.g>=0){for(var i=it.o.g*BPG;i<Math.min(N,it.o.g*BPG+BPG);i++){if(fb.indexOf(i)>=0&&!used[i]){it.b=i;used[i]=1;break;}}}});
+    its.forEach(function(it){
+      if(it.b<0)for(var k=0;k<fb.length;k++){if(!used[fb[k]]){it.b=fb[k];used[fb[k]]=1;break;}}});
+    var lab=function(o){return o.g<0?esc(o.label):'Gr. '+(o.g+1);};
+    fb.slice().sort(function(x,y){return x-y;}).forEach(function(bi){
+      var it=its.filter(function(z){return z.b===bi;})[0];
+      lines.push('<span><u>Tarcza '+(bi+1)+'</u> · '+(it?lab(it.o)+': '+esc(it.p):'<em>brak meczu – pary jeszcze grają</em>')+'</span>');});
+    its.filter(function(z){return z.b<0;}).forEach(function(it){lines.push('<span><u style="opacity:.6">czeka na tarczę</u> · '+lab(it.o)+': '+esc(it.p)+'</span>');});
     nx.className='nx on';
-    nx.innerHTML='<b>Następne mecze'+(function(){var f=[];for(var i=0;i<N;i++)if(!busy[i]||!busy[i].a)f.push(i+1);return f.length?' · wolna tarcza: '+f.join(', '):'';})()+'</b>'+(function(){
-      var fb=[];for(var i=0;i<N;i++)if(!busy[i]||!busy[i].a)fb.push(i);
-      fb.sort(function(a,b){return (freed[a]||0)-(freed[b]||0);});
-      var used={},its=[];
-      nextList.forEach(function(o){o.picks.forEach(function(p){its.push({o:o,p:p,b:-1});});});
-      its.forEach(function(it){
-        if(it.o.g>=0){for(var i=it.o.g*BPG;i<Math.min(N,it.o.g*BPG+BPG);i++){if(fb.indexOf(i)>=0&&!used[i]){it.b=i;break;}}}
-        if(it.b<0)for(var k=0;k<fb.length;k++){if(!used[fb[k]]){it.b=fb[k];break;}}
-        if(it.b>=0)used[it.b]=1;});
-      return its.map(function(it){
-        var lab=it.o.g<0?esc(it.o.label):'Gr. '+(it.o.g+1);
-        return '<span>'+(it.b>=0?'<u>Tarcza '+(it.b+1)+'</u> · ':'<u style="opacity:.6">czeka na tarczę</u> · ')+lab+': '+esc(it.p)+'</span>';}).join('');})();
-  }else if(rrData&&nxLeft>0&&ok&&fails<3){
-    nx.className='nx on';
-    nx.innerHTML='<b>Następne mecze</b><span style="grid-column:1/-1;text-align:center;opacity:.85">chwilowo brak – wolne pary grają jeszcze na tarczach</span>';
+    nx.innerHTML='<b>Co puścić teraz</b>'+lines.join('');
   }else nx.className='nx';
   var w=document.getElementById('warn');
   if(fails>=3){w.style.display='block';w.textContent='Brak połączenia z n01 – pokazuję ostatni znany stan'+(last?' z '+hhmm(last):'')+'.';}
