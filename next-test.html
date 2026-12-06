@@ -37,8 +37,9 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 .pl i.av{font-style:normal;font-weight:600;font-size:.7em;color:#9fb3c8;margin-left:4px}
 .mm{width:100%;display:flex;flex-direction:column;gap:2px}
 .tag{font-size:clamp(10px,1.2vw,13px);color:var(--mut);font-weight:400}
-.nx{display:none;background:#15202c;color:#c9d9ea;text-align:center;padding:4px 12px;font-size:clamp(11px,1.35vw,15px);border-bottom:1px solid var(--line);flex:0 0 auto}
-.nx b{color:#8fb4da;font-weight:700;margin-right:6px}.nx span{white-space:nowrap}.nx i{font-style:normal;color:#6f87a0;margin:0 8px}
+.nx{display:none;background:#15202c;color:#c9d9ea;padding:3px 12px;font-size:clamp(11px,1.2vw,14px);border-bottom:1px solid var(--line);flex:0 0 auto}
+.nx.on{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:1px 22px}
+.nx b{color:#8fb4da;font-weight:700;white-space:nowrap}.nx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw}.nx i{display:none}
 .warn{display:none;background:#3a2a10;color:#ffd58a;text-align:center;padding:4px;font-size:13px;flex:0 0 auto}
 
 .b{position:relative}
@@ -184,9 +185,9 @@ function render(){
   document.getElementById('meta').innerHTML='<span class="dot '+dot+'"></span>'+(last?'aktualizacja: '+hhmm(last):'łączenie…');
   var nx=document.getElementById('nx');
   if(nextList.length&&ok&&fails<3){
-    nx.style.display='block';
+    nx.className='nx on';
     nx.innerHTML='<b>Następne mecze:</b>'+nextList.map(function(o){return '<span>Gr. '+(o.g+1)+': '+o.picks.map(esc).join(' &nbsp;|&nbsp; ')+'</span>';}).join('<i>•</i>');
-  }else nx.style.display='none';
+  }else nx.className='nx';
   var w=document.getElementById('warn');
   if(fails>=3){w.style.display='block';w.textContent='Brak połączenia z n01 – pokazuję ostatni znany stan'+(last?' z '+hhmm(last):'')+'.';}
   else if(empty){w.style.display='block';w.textContent='Nie widzę tego turnieju w n01 – sprawdź link w ustawieniach (⚙).';}
