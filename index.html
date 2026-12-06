@@ -87,7 +87,7 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='26';
+var VER='27';
 var TDID=DEFAULT_ID, N=8, BPG=2; /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
@@ -241,17 +241,18 @@ function render(){
     its.forEach(function(it){
       if(it.o.g>=0){for(var i=it.o.g*BPG;i<Math.min(N,it.o.g*BPG+BPG);i++){if(fb.indexOf(i)>=0&&!used[i]){it.b=i;used[i]=1;break;}}}});
     its.forEach(function(it){
-      if(it.o.late){for(var k=0;k<fb.length;k++){if((fb[k]===1||fb[k]===5)&&!used[fb[k]]){it.b=fb[k];used[fb[k]]=1;break;}}}
+      if(it.o.late){for(var k=0;k<fb.length;k++){if((fb[k]===1||fb[k]===4)&&!used[fb[k]]){it.b=fb[k];used[fb[k]]=1;break;}}}
       else if(it.o.sp){for(var k=0;k<fb.length;k++){if(fb[k]%2===0&&!used[fb[k]]){it.b=fb[k];used[fb[k]]=1;break;}}}});
     its.forEach(function(it){
       if(it.b<0&&!it.o.sp)for(var k=0;k<fb.length;k++){if(!used[fb[k]]){it.b=fb[k];used[fb[k]]=1;break;}}});
     var lab=function(o){return o.g<0?esc(o.label):'Gr. '+(o.g+1);};
     its.filter(function(z){return z.b>=0;}).sort(function(x,y){return x.b-y.b;}).forEach(function(it){
       lines.push('<span><u>Tarcza '+(it.b+1)+'</u> · '+lab(it.o)+': '+esc(it.p)+'</span>');});
-    its.filter(function(z){return z.b<0;}).forEach(function(it){lines.push('<span><u style="opacity:.6">czeka na tarczę '+(it.o.late?'2 lub 6':it.o.sp?'1, 3, 5 lub 7':'')+'</u> · '+lab(it.o)+': '+esc(it.p)+'</span>');});
+    its.filter(function(z){return z.b<0;}).forEach(function(it){lines.push('<span><u style="opacity:.6">czeka na tarczę '+(it.o.late?'2 lub 5':it.o.sp?'1, 3, 5 lub 7':'')+'</u> · '+lab(it.o)+': '+esc(it.p)+'</span>');});
     nextSoon.forEach(function(w){
-      var cand=(w.label==='Półfinał'||w.label==='Później'||w.label==='Finał')?[1,5]:[0,4,2,6].filter(function(x){return x<N;});
-      cand.sort(function(x,y){var fx=fb.indexOf(x)>=0?0:1,fy=fb.indexOf(y)>=0?0:1;return fx-fy;});
+      var late=(w.label==='Półfinał'||w.label==='Później'||w.label==='Finał');
+      var cand=late?[1,4]:[0,4,2,6].filter(function(x){return x<N;});
+      if(!late)cand.sort(function(x,y){var fx=fb.indexOf(x)>=0?0:1,fy=fb.indexOf(y)>=0?0:1;return fx-fy;});
       var txt=w.lines.map(function(l,ix){var bd=cand[ix];return (w.plain?esc(l):l)+(bd!=null?' – <u>tarcza '+(bd+1)+'</u>':'');});
       lines.push('<span style="opacity:.9"><u>Wkrótce</u> · '+esc(w.label)+': '+txt.join(w.plain?' &nbsp;|&nbsp; ':' &nbsp;|&nbsp; ')+'</span>');});
     if(!its.length&&!nextSoon.length&&fb.length&&nxLeft>0)lines.push('<span><u style="opacity:.7">Wolne tarcze: '+fb.map(function(x){return x+1;}).sort(function(a,b){return a-b;}).join(', ')+'</u> · <em>brak meczu do puszczenia – pary jeszcze grają</em></span>');
@@ -303,12 +304,23 @@ function poll(myGen){
       gover.forEach(function(q){var f=-1;for(var i=0;i<N;i++){if(isFreeG(i)){f=i;break;}}if(f>=0){nb[f]=q.v;asg[q.v.id]=f;}else ne.push(q.v);});
       // mecze pucharowe: mecz zostaje na tarczy, na której się zaczął; nowy mecz wchodzi na tarczę,
       // która zwolniła się najwcześniej (pierwsze mecze 1..N - na tarczę o swoim numerze)
+      var pinFor=function(id){
+        if(/_t3_|3rd|bronze/i.test(id))return 4;
+        var m=/_t_(\d+)_([^_]+)_([^_]+)$/.exec(id);
+        if(!m||!rrData||!rrData.t_table)return null;
+        var row=rrData.t_table[+m[1]];if(!row)return null;
+        var sz=row.length;if(sz>4)return null;
+        var ix=Math.floor(Math.max(row.indexOf(m[2]),row.indexOf(m[3]))/2);
+        return sz===4?(ix===0?1:4):(sz===2?1:null);};
+      ko.forEach(function(v){v.pin=pinFor(v.id);});
       ko.sort(function(p,q){return p.tn-q.tn;});
       var liveIds={};ko.forEach(function(v){liveIds[v.id]=1;});
       Object.keys(asg).forEach(function(k){if(!/_rr_/.test(k)&&!liveIds[k])delete asg[k];});
       var isFree=function(i){return i>=0&&i<N&&(!nb[i]||!nb[i].a);};
       var pend=[];waiting=[];
+      ko.forEach(function(v){if(v.pin!=null&&v.pin<N&&isFree(v.pin)){nb[v.pin]=v;asg[v.id]=v.pin;}});
       ko.forEach(function(v){
+        if(v.pin!=null&&nb[v.pin]===v)return;
         var b=asg[v.id];
         if(b!=null&&isFree(b))nb[b]=v;else{delete asg[v.id];pend.push(v);}
       });
