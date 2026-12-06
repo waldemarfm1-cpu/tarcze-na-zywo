@@ -87,11 +87,11 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='21';
+var VER='22';
 var TDID=DEFAULT_ID, N=8, BPG=2; /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
-var nxLeft=0, rrData=null, rrAt=0, nxBusy={}, nextList=[], NX=1;
+var nxLeft=0, rrData=null, rrAt=0, nxBusy={}, nextList=[], NX=3;
 function loadRr(cb){
   if(Date.now()-rrAt<10000)return;
   rrAt=Date.now();
@@ -211,6 +211,8 @@ function render(){
   if((nextList.length||(fb.length&&fb.length<N))&&ok&&fails<3){
     var its=[],used={},lines=[];
     nextList.slice().sort(function(x,y){return (x.g<0?-1:0)-(y.g<0?-1:0)||(y.left||0)-(x.left||0);}).forEach(function(o){o.picks.forEach(function(p){its.push({o:o,p:p,b:-1});});});
+    if(fb.length){its=its.slice(0,Math.max(fb.length,0));}
+    else{var seenG={};its=its.filter(function(z){var k=z.o.g<0?z.o.label:'g'+z.o.g;if(seenG[k])return false;seenG[k]=1;return true;});}
     its.forEach(function(it){
       if(it.o.g>=0){for(var i=it.o.g*BPG;i<Math.min(N,it.o.g*BPG+BPG);i++){if(fb.indexOf(i)>=0&&!used[i]){it.b=i;used[i]=1;break;}}}});
     its.forEach(function(it){
