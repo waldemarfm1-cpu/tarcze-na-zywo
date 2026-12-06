@@ -87,11 +87,11 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='14';
+var VER='15';
 var TDID=DEFAULT_ID, N=8, BPG=2; /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
-var rrData=null, rrAt=0, nxBusy={}, nextList=[], NX=1;
+var nxLeft=0, rrData=null, rrAt=0, nxBusy={}, nextList=[], NX=1;
 function loadRr(cb){
   if(Date.now()-rrAt<10000)return;
   rrAt=Date.now();
@@ -106,6 +106,7 @@ function computeNext(){
   var j=rrData,out=[];if(!j||!j.rr_seq||!j.rr_result)return out;
   var need=+(j.rr_setting&&j.rr_setting.limit_leg_count)||2;
   var nm={};(j.entry_list||[]).forEach(function(e){nm[e.tpid]=e.name;});
+  nxLeft=0;
   for(var g=0;g<j.rr_seq.length;g++){
     var seq=j.rr_seq[g]||[],res=j.rr_result[g]||{},taken={},picks=[];
     seq.forEach(function(pr){
@@ -113,6 +114,7 @@ function computeNext(){
       var a=pr[0],b=pr[1];
       var ra=res[a]&&res[a][b]?+res[a][b].r||0:0,rb=res[b]&&res[b][a]?+res[b][a].r||0:0;
       if(ra>=need||rb>=need)return; // mecz rozegrany do konca
+      nxLeft++;
       if(nxBusy[g+'|'+a]||nxBusy[g+'|'+b]||taken[a]||taken[b])return;
       taken[a]=taken[b]=1;picks.push((nm[a]||a)+' – '+(nm[b]||b));
     });
@@ -189,6 +191,9 @@ function render(){
   if(nextList.length&&ok&&fails<3){
     nx.className='nx on';
     nx.innerHTML='<b>Następne mecze'+(function(){var f=[];for(var i=0;i<N;i++)if(!busy[i]||!busy[i].a)f.push(i+1);return f.length?' · wolna tarcza: '+f.join(', '):'';})()+'</b>'+nextList.map(function(o){return '<span>Gr. '+(o.g+1)+': '+o.picks.map(esc).join(' &nbsp;|&nbsp; ')+'</span>';}).join('<i>•</i>');
+  }else if(rrData&&nxLeft>0&&ok&&fails<3){
+    nx.className='nx on';
+    nx.innerHTML='<b>Następne mecze</b><span style="grid-column:1/-1;text-align:center;opacity:.85">chwilowo brak – wolne pary grają jeszcze na tarczach</span>';
   }else nx.className='nx';
   var w=document.getElementById('warn');
   if(fails>=3){w.style.display='block';w.textContent='Brak połączenia z n01 – pokazuję ostatni znany stan'+(last?' z '+hhmm(last):'')+'.';}
