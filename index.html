@@ -37,6 +37,9 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 .pl i.av{font-style:normal;font-weight:600;font-size:.7em;color:#9fb3c8;margin-left:4px}
 .mm{width:100%;display:flex;flex-direction:column;gap:2px}
 .tag{font-size:clamp(10px,1.2vw,13px);color:var(--mut);font-weight:400}
+.nx{display:none;background:#15202c;color:#c9d9ea;padding:3px 12px;font-size:clamp(11px,1.2vw,14px);border-bottom:1px solid var(--line);flex:0 0 auto}
+.nx.on{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:1px 22px}
+.nx b{color:#8fb4da;font-weight:700;white-space:nowrap}.nx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw}.nx i{display:none}
 .warn{display:none;background:#3a2a10;color:#ffd58a;text-align:center;padding:4px;font-size:13px;flex:0 0 auto}
 
 .b{position:relative}
@@ -74,6 +77,7 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
   <label>Liczba tarcz:</label><input class="n" id="num" type="number" min="1" max="24" value="8">
   <button id="load">Wczytaj turniej</button>
 </div>
+<div class="nx" id="nx"></div>
 <div class="warn" id="warn"></div>
 <div id="ov"><div class="card"><div class="top"><h2 id="ovt"></h2><button id="ovx">✕ Zamknij</button></div><div id="ovb"></div></div></div>
 <main class="grid" id="grid"></main>
@@ -81,10 +85,45 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='11';
+var VER='12';
 var TDID=DEFAULT_ID, N=8, BPG=2; /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
+var rrData=null, rrAt=0, nxBusy={}, nextList=[], NX=1;
+function loadRr(cb){
+  if(Date.now()-rrAt<10000)return;
+  rrAt=Date.now();
+  var x=new XMLHttpRequest();
+  x.open('POST',BASE+'n01_tournament.php?cmd=get_data&tdid='+encodeURIComponent(TDID)+'&_='+Date.now());x.timeout=5000;
+  x.onload=function(){try{var j=JSON.parse(x.responseText);if(j&&j.rr_seq)rrData=j;}catch(e){}cb();};
+  x.onerror=x.ontimeout=function(){rrAt=0;};
+  x.send();
+}
+// nastepne mecze grupowe wg planowanej kolejnosci z n01 (rr_seq), z pominieciem rozegranych, trwajacych i par, ktore juz graja
+function computeNext(){
+  var j=rrData,out=[];if(!j||!j.rr_seq||!j.rr_result)return out;
+  var need=+(j.rr_setting&&j.rr_setting.limit_leg_count)||2;
+  var nm={};(j.entry_list||[]).forEach(function(e){nm[e.tpid]=e.name;});
+  for(var g=0;g<j.rr_seq.length;g++){
+    var seq=j.rr_seq[g]||[],res=j.rr_result[g]||{},taken={},picks=[];
+    seq.forEach(function(pr){
+      if(picks.length>=NX)return;
+      var a=pr[0],b=pr[1];
+      var ra=res[a]&&res[a][b]?+res[a][b].r||0:0,rb=res[b]&&res[b][a]?+res[b][a].r||0:0;
+      if(ra>=need||rb>=need)return; // mecz rozegrany do konca
+      if(nxBusy[g+'|'+a]||nxBusy[g+'|'+b]||taken[a]||taken[b])return;
+      taken[a]=taken[b]=1;picks.push((nm[a]||a)+' – '+(nm[b]||b));
+    });
+    if(picks.length)out.push({g:g,picks:picks});
+  }
+  return out;
+}
+function setNxBusy(list){
+  nxBusy={};
+  list.forEach(function(id){var m=/_rr_(\d+)_([^_]+)_([^_]+)$/.exec(id);if(m){nxBusy[m[1]+'|'+m[2]]=1;nxBusy[m[1]+'|'+m[3]]=1;}});
+  nextList=computeNext();
+  loadRr(function(){nextList=computeNext();render();});
+}
 function loadAsg(){try{asg=JSON.parse(localStorage.getItem('asg_'+TDID)||'{}')||{};}catch(e){asg={};}freed={};waiting=[];}
 function saveAsg(){try{localStorage.setItem('asg_'+TDID,JSON.stringify(asg));}catch(e){}}
 
@@ -97,7 +136,7 @@ function parseId(s){
 function loadSettings(){
   var id=parseId(qs('id')),n=+qs('n');
   if(!id){try{var o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){id=o.id;n=n||o.n;}}catch(e){}}
-  if(id)TDID=id;if(n>=1&&n<=24)N=n;var bp=+qs('bpg');if(bp>=1&&bp<=8)BPG=bp;
+  if(id)TDID=id;if(n>=1&&n<=24)N=n;var bp=+qs('bpg');if(bp>=1&&bp<=8)BPG=bp;var nxp=+qs('nx');if(nxp>=1&&nxp<=3)NX=nxp;
 }
 function saveSettings(){
   try{localStorage.setItem(KEY,JSON.stringify({id:TDID,n:N}));}catch(e){}
@@ -144,6 +183,11 @@ function render(){
   g.innerHTML=h;
   var dot=ok&&fails<3?'on':fails>=3?'err':'';
   document.getElementById('meta').innerHTML='<span class="dot '+dot+'"></span>'+(last?'aktualizacja: '+hhmm(last):'łączenie…');
+  var nx=document.getElementById('nx');
+  if(nextList.length&&ok&&fails<3){
+    nx.className='nx on';
+    nx.innerHTML='<b>Następne mecze:</b>'+nextList.map(function(o){return '<span>Gr. '+(o.g+1)+': '+o.picks.map(esc).join(' &nbsp;|&nbsp; ')+'</span>';}).join('<i>•</i>');
+  }else nx.className='nx';
   var w=document.getElementById('warn');
   if(fails>=3){w.style.display='block';w.textContent='Brak połączenia z n01 – pokazuję ostatni znany stan'+(last?' z '+hhmm(last):'')+'.';}
   else if(empty){w.style.display='block';w.textContent='Nie widzę tego turnieju w n01 – sprawdź link w ustawieniach (⚙).';}
@@ -171,9 +215,10 @@ function poll(myGen){
     try{ids=JSON.parse(x.responseText);if(!Array.isArray(ids))throw 0;}catch(e){fails++;empty=(x.status===200);render();return;}
     last=Date.now();fails=0;ok=true;empty=false;
     var nb=[],ne=[],pending=ids.length;
-    if(!pending){for(var q=0;q<N;q++){if(busy[q]&&busy[q].a)freed[q]=Date.now();}asg={};waiting=[];saveAsg();busy=nb;extra=ne;render();return;}
+    if(!pending){setNxBusy([]);for(var q=0;q<N;q++){if(busy[q]&&busy[q].a)freed[q]=Date.now();}asg={};waiting=[];saveAsg();busy=nb;extra=ne;render();return;}
     var ko=[],gm=[];
     function finish(){
+      setNxBusy(gm.map(function(q){return q.v.id;}));
       // mecze grupowe: najpierw na tarczę swojej grupy, nadmiar (kilka meczów z jednej grupy) na najniższe wolne tarcze
       var gover=[];
       var isFreeG=function(i){return i>=0&&i<N&&(!nb[i]||!nb[i].a);};
