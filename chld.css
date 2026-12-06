@@ -74,3 +74,8 @@ body {
 /* statystyki (srednie) musza byc czytelne: w drabinie na czerwonym tle, w tabelach na czarnym */
 .t_avg, .r_avg { color: #ffffff !important; opacity: 1 !important; font-weight: 600; }
 .rr_name .t_avg, .rr_result .r_avg, td .t_avg, td .r_avg { color: #ffb3b8 !important; }
+
+/* strona Statystyki turnieju: komorki mialy biale tlo i bialy tekst, naglowki czarny tekst na ciemnym */
+td.stats { background-color: #17171a !important; color: #ffffff !important; }
+td.stats * { color: #ffffff !important; }
+th.th_stats, th.tablesorter-header, .tablesorter-header-inner { color: #ffffff !important; }
