@@ -87,11 +87,11 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='23';
+var VER='24';
 var TDID=DEFAULT_ID, N=8, BPG=2; /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
-var nxLeft=0, rrData=null, rrAt=0, nxBusy={}, nextList=[], NX=3;
+var nxLeft=0, rrData=null, rrAt=0, nxBusy={}, nextList=[], nextSoon=[], NX=3;
 function loadRr(cb){
   if(Date.now()-rrAt<10000)return;
   rrAt=Date.now();
@@ -106,7 +106,7 @@ function computeNext(){
   var j=rrData,out=[];if(!j||!j.rr_seq||!j.rr_result)return out;
   var need=+(j.rr_setting&&j.rr_setting.limit_leg_count)||2;
   var nm={};(j.entry_list||[]).forEach(function(e){nm[e.tpid]=e.name;});
-  nxLeft=0;
+  nxLeft=0;nextSoon=[];
   for(var g=0;g<j.rr_seq.length;g++){
     var seq=j.rr_seq[g]||[],res=j.rr_result[g]||{},taken={},picks=[],leftG=0;
     seq.forEach(function(pr){
@@ -136,6 +136,24 @@ function computeNext(){
         kp.push(np+' – '+nq);
       }
       if(kp.length){nxLeft++;var sz=row.length;out.push({g:-1,sp:sz<=8,label:sz>=16?'Top '+sz:sz===8?'Ćwierćfinał':sz===4?'Półfinał':sz===2?'Finał':'Drabinka',picks:kp.slice(0,4)});}
+    }
+    // wkrotce: najblizsza runda, w ktorej brakuje jeszcze graczy (oczekuje na wyniki)
+    if(tr[0]&&Object.keys(tr[0]).length){
+      var sn=function(x){var w=String(nm[x]||x).split(' ');return w[w.length-1];};
+      for(var k2=1;k2<tt.length;k2++){
+        var rw=tt[k2]||[],pr=tt[k2-1]||[],ls=[];
+        for(var i2=0;i2+1<rw.length;i2+=2){
+          if(rw[i2]&&rw[i2+1])continue;
+          var slot=function(ix){return rw[ix]?esc(nm[rw[ix]]||rw[ix]):'zw. '+esc(sn(pr[2*ix]))+' / '+esc(sn(pr[2*ix+1]));};
+          ls.push(slot(i2)+' – '+slot(i2+1));
+        }
+        if(ls.length){
+          var sz2=rw.length;
+          nextSoon.push({label:sz2>=16?'Top '+sz2:sz2===8?'Ćwierćfinał':sz2===4?'Półfinał':sz2===2?'Finał':'Drabinka',lines:ls.slice(0,4)});
+          if(sz2===4)nextSoon.push({label:'Później',lines:['Finał oraz mecz o 3. miejsce']});
+          break;
+        }
+      }
     }
     // mecz o 3. miejsce: przegrani polfinalow
     var t3=(j.t3_table||[])[0]||[];
@@ -215,7 +233,7 @@ function render(){
   var nx=document.getElementById('nx');
   var fb=[];for(var fi=0;fi<N;fi++)if(!busy[fi]||!busy[fi].a)fb.push(fi);
   fb.sort(function(x,y){return (freed[x]||0)-(freed[y]||0);});
-  if((nextList.length||(fb.length&&fb.length<N))&&ok&&fails<3){
+  if((nextList.length||(fb.length&&fb.length<N)||nextSoon.length)&&ok&&fails<3){
     var its=[],used={},lines=[];
     nextList.slice().sort(function(x,y){return (x.g<0?-1:0)-(y.g<0?-1:0)||(y.left||0)-(x.left||0);}).forEach(function(o){o.picks.forEach(function(p){its.push({o:o,p:p,b:-1});});});
     if(fb.length){its=its.slice(0,Math.max(fb.length,0));}
@@ -231,6 +249,7 @@ function render(){
       var it=its.filter(function(z){return z.b===bi;})[0];
       lines.push('<span><u>Tarcza '+(bi+1)+'</u> · '+(it?lab(it.o)+': '+esc(it.p):'<em>brak meczu do puszczenia – czeka na zwycięzców trwających meczów</em>')+'</span>');});
     its.filter(function(z){return z.b<0;}).forEach(function(it){lines.push('<span><u style="opacity:.6">czeka na tarczę '+(it.o.sp?'1, 3, 5 lub 7':'')+'</u> · '+lab(it.o)+': '+esc(it.p)+'</span>');});
+    nextSoon.forEach(function(w){lines.push('<span style="opacity:.8"><u>Wkrótce</u> · '+esc(w.label)+': '+(w.label==='Później'?esc(w.lines[0]):w.lines.join(' &nbsp;|&nbsp; '))+'</span>');});
     nx.className='nx on';
     nx.innerHTML='<b>Co puścić teraz</b>'+lines.join('');
   }else nx.className='nx';
