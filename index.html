@@ -87,7 +87,7 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='18';
+var VER='19';
 var TDID=DEFAULT_ID, N=8, BPG=2; /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
@@ -218,7 +218,7 @@ function render(){
     var lab=function(o){return o.g<0?esc(o.label):'Gr. '+(o.g+1);};
     fb.slice().sort(function(x,y){return x-y;}).forEach(function(bi){
       var it=its.filter(function(z){return z.b===bi;})[0];
-      lines.push('<span><u>Tarcza '+(bi+1)+'</u> · '+(it?lab(it.o)+': '+esc(it.p):'<em>brak meczu – pary jeszcze grają</em>')+'</span>');});
+      lines.push('<span><u>Tarcza '+(bi+1)+'</u> · '+(it?lab(it.o)+': '+esc(it.p):'<em>brak meczu do puszczenia</em>')+'</span>');});
     its.filter(function(z){return z.b<0;}).forEach(function(it){lines.push('<span><u style="opacity:.6">czeka na tarczę</u> · '+lab(it.o)+': '+esc(it.p)+'</span>');});
     nx.className='nx on';
     nx.innerHTML='<b>Co puścić teraz</b>'+lines.join('');
