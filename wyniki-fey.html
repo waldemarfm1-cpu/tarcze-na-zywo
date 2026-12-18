@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turniej Wigilijny Firmy FEY – wyniki na żywo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1d130c;color:#f3e6d0;font-family:Segoe UI,Arial,sans-serif}
+header{padding:18px 24px;border-bottom:2px solid #c9a24b;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+h1{margin:0;font-size:28px;color:#e8c46a;letter-spacing:1px}
+#st{font-size:14px;color:#b9a27e}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px;padding:20px 24px}
+.g{background:#2a1c11;border:1px solid #5a4125;border-radius:12px;padding:14px 16px}
+.g h2{margin:0 0 10px;font-size:20px;color:#e8c46a}
+.r{display:grid;grid-template-columns:28px 1fr 56px 64px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #43301c;font-size:17px}
+.r.h{border-top:none;font-size:13px;color:#b9a27e}
+.r>:nth-child(n+3){text-align:center}
+.top{color:#8fd694;font-weight:600}
+.n{color:#b9a27e}
+.err{padding:20px 24px;color:#ff9c8a}
+footer{padding:10px 24px 24px;color:#8c7a5e;font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>Firma FEY · Turniej Wigilijny</h1><div id="st">Ładowanie…</div></header>
+<div id="e" class="err"></div>
+<main id="m"></main>
+<footer>Dane na żywo z n01darts.com. Odświeżanie co 15 sekund. W–P = wygrane–przegrane mecze, Legi = wygrane:przegrane.</footer>
+<script>
+var ID='t_dFGY_7500';
+var URL='https://api.n01darts.com/api/v1/tournament/standings?tdid='+ID;
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function render(groups){
+  var h='';
+  groups.forEach(function(g,i){
+    var p=g.players.slice().sort(function(a,b){
+      return (b.win-a.win)||((b.leg_win-b.leg_lose)-(a.leg_win-a.leg_lose))||(b.leg_win-a.leg_win);
+    });
+    h+='<section class="g"><h2>Grupa '+(i+1)+'</h2><div class="r h"><span>#</span><span>Para</span><span>W–P</span><span>Legi</span></div>';
+    p.forEach(function(x,j){
+      var played=(x.win+x.lose)>0;
+      h+='<div class="r"><span class="n">'+(j+1)+'</span><span'+(played&&j<4?' class="top"':'')+'>'+esc(x.name)+'</span><span>'+x.win+'–'+x.lose+'</span><span>'+x.leg_win+':'+x.leg_lose+'</span></div>';
+    });
+    h+='</section>';
+  });
+  document.getElementById('m').innerHTML=h;
+}
+function load(){
+  fetch(URL).then(function(r){return r.json()}).then(function(d){
+    if(d.result!==0){throw new Error('kod '+d.result)}
+    render(d.groups);
+    document.getElementById('e').textContent='';
+    document.getElementById('st').textContent='Odświeżono '+new Date().toLocaleTimeString('pl-PL');
+  }).catch(function(e){
+    document.getElementById('e').textContent='Nie udało się pobrać danych ('+e.message+'). Spróbuję ponownie.';
+  });
+}
+load();setInterval(load,15000);
+</script>
+</body>
+</html>
