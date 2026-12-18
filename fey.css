@@ -1,0 +1,81 @@
+/* Motyw "Turniej Wigilijny Firmy FEY" dla n01 Tournament: ciepla czern, zloto i krem (barwy strony fey1926.com) */
+body {
+  --back-color: #0f0b08;
+  --text-color: #f3ead9;
+  --line-color: #f3ead9;
+  --bracket-line-color: #c9a55c;
+  --line-opacity: 0.5;
+  --surface-color: #1a1411;
+  --surface-text: #f3ead9;
+  --subtle-color: #241c17;
+  --hover-color: #2e2318;
+  --active-color: #44311b;
+  --border-color: #c9a55c;
+  --tab-line-color: #c9a55c;
+  --none-color: #3a312a;
+  --muted-color: #e6dcc9;
+  --faint-color: #e6dcc9;
+  --dim-color: #a9854a;
+  --guide-color: #3d2f1c;
+  --pale-color: #a9854a;
+  --subtle-strong-color: #241c17;
+  --overlay-hover-color: rgba(201, 165, 92, 0.2);
+  --overlay-active-color: rgba(201, 165, 92, 0.35);
+  --veil-color: rgba(15, 11, 8, 0.9);
+  --info-focus-color: rgba(243, 234, 217, 0.2);
+  --accent-color: #c9a55c;
+  --accent-hover-color: rgba(201, 165, 92, 0.75);
+  --accent-active-color: rgba(201, 165, 92, 0.5);
+  --info-color: #f3ead9;
+  --info-hover-color: rgba(243, 234, 217, 0.75);
+  --info-active-color: rgba(243, 234, 217, 0.5);
+  --select-color: #c9a55c;
+  --select-bg-color: rgba(201, 165, 92, 0.24);
+  --match-color: #7d521a;
+  --match-hover-color: #9a6a28;
+  --match-active-color: #b4813a;
+  --match-text-color: #ffffff;
+  --wait-color: #5b5148;
+  --wait-hover-color: #716559;
+  --wait-active-color: #877a6b;
+  --join-color: #7d521a;
+  --join-text-color: #ffffff;
+  --in-game-color: #8c1b2c;
+  --selected-color: #2e2318;
+  --in-game-focus-color: #a52236;
+  --in-game-select-color: #bf2a40;
+  --join-hover-color: #9a6a28;
+  --join-active-color: #b4813a;
+  --win-color: rgba(201, 165, 92, 0.22);
+  --tab1-color: #241c17;
+  --tab2-color: #241c17;
+  --tab3-color: #241c17;
+  --tab4-color: #241c17;
+  --tab1-sel-color: #44311b;
+  --tab2-sel-color: #44311b;
+  --tab3-sel-color: #44311b;
+  --tab4-sel-color: #44311b;
+  --button-text-color: #ffffff;
+  --select-hover-color: rgba(201, 165, 92, 0.2);
+  --panel-border-color: #c9a55c;
+  --sort-color: #2e2318;
+  --sort-hover-color: #44311b;
+  background-color: var(--back-color);
+  color: var(--text-color);
+}
+
+/* pasek tytulowy: gleboki braz ze zlota linia */
+#header { background-color: #4a2f12 !important; border-bottom: 2px solid #c9a55c; }
+
+/* licznik n01: tabela wynikow ma jasne tlo, wiec tekst musi byc ciemny */
+.score_table td, .score_table th, .score_table span { color: #1b1b1f; }
+.score_table .score_round { color: #5a5a62; }
+
+/* statystyki (srednie) musza byc czytelne: w drabince na brazowym tle, w tabelach na ciemnym */
+.t_avg, .r_avg { color: #ffffff !important; opacity: 1 !important; font-weight: 600; }
+.rr_name .t_avg, .rr_result .r_avg, td .t_avg, td .r_avg { color: #f1d9a6 !important; }
+
+/* strona Statystyki turnieju: ciemne komorki i jasny tekst (bez bialego na bialym) */
+td.stats { background-color: #1a1411 !important; color: #f3ead9 !important; }
+td.stats * { color: #f3ead9 !important; }
+th.th_stats, th.tablesorter-header, .tablesorter-header-inner { color: #f3ead9 !important; }
