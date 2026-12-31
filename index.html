@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tarcze na żywo</title>
+<link rel="manifest" href="tarcze.webmanifest"><link rel="icon" href="tarcze192.png"><link rel="apple-touch-icon" href="tarcze180.png"><meta name="theme-color" content="#18202b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tarcze na żywo">
 <style>
 :root{--bg:#10151c;--panel:#18202b;--line:#273241;--txt:#e8eef5;--mut:#8b9bb0;--ok:#22a05a;--okd:#0f5d33;--bad:#d6384a;--badd:#7a1b27}
 *{box-sizing:border-box}
@@ -87,7 +88,7 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='30';
+var VER='31';
 var TDID=DEFAULT_ID, N=8, BPG=2, LATEB=[1,4], SPB=[0,2,4,6]; /* LATEB: tarcze (od 0) dla polfinalow/finalu/o 3. miejsce; SPB: tarcze co druga dla cwierćfinalow */
 function lst(a){return a.map(function(x){return x+1;}).join(', ');}
 function parseBoards(v,max){var r=[];String(v||'').split(',').forEach(function(x){var n=+x;if(n>=1&&n<=max&&r.indexOf(n-1)<0)r.push(n-1);});return r;} /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
