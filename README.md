@@ -11,7 +11,7 @@ i sam przeładowuje się po wgraniu nowej wersji (zmienna `VER` w `index.html`).
 |---|---|---|
 | `id` | turniej z ustawień | id turnieju z n01, np. `t_X3Y3_8497` |
 | `n` | 8 | liczba tarcz (maksimum 8) |
-| `bpg` | 2 | ile tarcz na grupę (1 = jedna tarcza na grupę) |
+| `bpg` | sam liczy | ile tarcz na grupę: liczba tarcz podzielona przez liczbę grup (8 grup na 8 tarczach = 1, 4 grupy na 8 tarczach = 2) |
 | `nx` | 3 | ile meczów jednej grupy może być zaproponowanych naraz (1–3) |
 | `late` | 2,5 | tarcze dla półfinałów, finału i meczu o 3. miejsce (numerowane od 1) |
 | `sp` | 1,3,5,7 | tarcze „co druga” dla ćwierćfinałów |

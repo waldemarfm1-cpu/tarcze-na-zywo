@@ -87,19 +87,26 @@ header h1{font-size:clamp(14px,2.2vw,22px);margin:0;white-space:nowrap;overflow:
 (function(){
 var BASE='https://lbc.n01darts.com/n01/tournament/';
 var DEFAULT_ID='t_UZhQ_9291', KEY='tarcze-ustawienia';
-var VER='29';
+var VER='30';
 var TDID=DEFAULT_ID, N=8, BPG=2, LATEB=[1,4], SPB=[0,2,4,6]; /* LATEB: tarcze (od 0) dla polfinalow/finalu/o 3. miejsce; SPB: tarcze co druga dla cwierćfinalow */
 function lst(a){return a.map(function(x){return x+1;}).join(', ');}
 function parseBoards(v,max){var r=[];String(v||'').split(',').forEach(function(x){var n=+x;if(n>=1&&n<=max&&r.indexOf(n-1)<0)r.push(n-1);});return r;} /* BPG = tarcz na grupe: grupa 1 -> tarcze 1-2, grupa 2 -> 3-4 ... */
 var busy=[], extra=[], last=0, fails=0, ok=false, empty=false, timer=null, gen=0;
 var asg={}, freed={}, waiting=[];
 var nxLeft=0, rrData=null, rrAt=0, nxBusy={}, nextList=[], nextSoon=[], NX=3;
+var BPGR=false; /* true = liczba tarcz na grupe podana recznie w adresie (bpg) */
+// ile tarcz na grupe: 8 grup na 8 tarczach = 1, 4 grupy na 8 tarczach = 2, 4 grupy na 4 tarczach = 1
+function ustBPG(){
+  if(BPGR||!rrData)return;
+  var g=(rrData.rr_table||rrData.rr_seq||[]).filter(function(x){return x&&x.filter(Boolean).length>1;}).length;
+  if(g)BPG=Math.max(1,Math.floor(N/g));
+}
 function loadRr(cb){
   if(Date.now()-rrAt<10000)return;
   rrAt=Date.now();
   var x=new XMLHttpRequest();
   x.open('POST',BASE+'n01_tournament.php?cmd=get_data&tdid='+encodeURIComponent(TDID)+'&_='+Date.now());x.timeout=5000;
-  x.onload=function(){try{var j=JSON.parse(x.responseText);if(j&&j.rr_seq)rrData=j;}catch(e){}cb();};
+  x.onload=function(){try{var j=JSON.parse(x.responseText);if(j&&j.rr_seq){rrData=j;ustBPG();}}catch(e){}cb();};
   x.onerror=x.ontimeout=function(){rrAt=0;};
   x.send();
 }
@@ -186,7 +193,7 @@ function parseId(s){
 function loadSettings(){
   var id=parseId(qs('id')),n=+qs('n');
   if(!id){try{var o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){id=o.id;n=n||o.n;}}catch(e){}}
-  if(id)TDID=id;if(n>=1&&n<=8)N=n;var lb=parseBoards(qs('late'),8);if(lb.length)LATEB=lb;var sb=parseBoards(qs('sp'),8);if(sb.length)SPB=sb;var bp=+qs('bpg');if(bp>=1&&bp<=8)BPG=bp;var nxp=+qs('nx');if(nxp>=1&&nxp<=3)NX=nxp;
+  if(id)TDID=id;if(n>=1&&n<=8)N=n;var lb=parseBoards(qs('late'),8);if(lb.length)LATEB=lb;var sb=parseBoards(qs('sp'),8);if(sb.length)SPB=sb;var bp=+qs('bpg');if(bp>=1&&bp<=8){BPG=bp;BPGR=true;}var nxp=+qs('nx');if(nxp>=1&&nxp<=3)NX=nxp;
 }
 function saveSettings(){
   try{localStorage.setItem(KEY,JSON.stringify({id:TDID,n:N}));}catch(e){}
@@ -360,7 +367,7 @@ function poll(myGen){
   x.send();
 }
 function start(){
-  gen++;busy=[];extra=[];loadAsg();last=0;fails=0;ok=false;empty=false;
+  gen++;busy=[];extra=[];rrData=null;rrAt=0;loadAsg();loadRr(function(){nextList=computeNext();render();});last=0;fails=0;ok=false;empty=false;
   document.getElementById('title').textContent='🎯 Tarcze na żywo';
   document.title='Tarcze na żywo';
   render();
