@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tablet ChLD
 // @namespace    chojnickaligadarta
-// @version      1.1
+// @version      1.2
 // @description  Tablet przy tarczy sam włącza kolejne mecze (Chojnicka Liga Darta)
 // @match        https://n01darts.com/n01/tournament/*
 // @updateURL    https://waldemarfm1-cpu.github.io/tarcze-na-zywo/tablet/tablet.user.js
@@ -83,7 +83,7 @@
     if (wchodzi) return; if (Date.now() - start > 300000 && !cel) return location.reload();
     if (zleOd && Date.now() - zleOd > 15000) return pokaz('Brak internetu', 'Sam spróbuję ponownie.');
     if (!ost) return; if (!ost.ok) return pokaz('Czekamy na turniej', ost.blad || ''); if (ost.p) { cel = ''; return pokaz('Przerwa', 'Organizator wstrzymał mecze na tej tarczy.'); }
-    var x = ost.g || ost.n; if (!x) { cel = ''; return pokaz('Czekamy na następny mecz', 'Włączy się sam.'); }
+    var x = ost.g || ost.n; if (!x) { cel = ''; return pokaz('Czekamy na następny mecz', 'Gracze kończą na innej tarczy. Włączy się sam.'); }
     var id = x.t + x.r + x.a + x.b, opis = x.e + (x.s ? '. Sędziuje: ' + x.s : ''); if (cel !== id) { cel = id; od = Date.now(); }
     var ile = Math.ceil(((ost.g ? 1 : PRZED) * 1000 - (Date.now() - od)) / 1000); pokaz(x.na + ' – ' + x.nb, opis + (ile > 0 && !ost.g ? '. Start za ' + ile + ' s' : '')); if (ile > 0) return;
     if (!document.querySelector('.match_button[tpid]')) { if (Date.now() - od > 20000) location.reload(); return; }
