@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tablet ChLD
 // @namespace    chojnickaligadarta
-// @version      1.0
+// @version      1.1
 // @description  Tablet przy tarczy sam włącza kolejne mecze (Chojnicka Liga Darta)
 // @match        https://n01darts.com/n01/tournament/*
 // @updateURL    https://waldemarfm1-cpu.github.io/tarcze-na-zywo/tablet/tablet.user.js
@@ -60,9 +60,12 @@
 
   /* ---- lista meczów: zasłonięta, tablet pyta pomocnika o mecz dla swojej tarczy ---- */
   var td = arg.get('id') || '', dol = function () { var q = window.n01_data && window.n01_data.tournamentOptions; return !!(q && q.tpid && q.tdid === td); };
-  if (!dol()) { // tablet nie jest jeszcze w turnieju: lista zostaje odsłonięta, żeby dało się kliknąć „Dołącz”
-    var pas = el('div', '', 'Tarcza ' + NR + '. Kliknij „Dołącz” u góry po prawej i wpisz hasło turnieju.'); pas.id = 'chldp'; pas.style.cssText = 'top:auto;bottom:3vh'; document.body.append(pas); setInterval(function () { if (dol()) location.reload(); }, 1500); return;
-  }
+  // Nakka wczytuje dane chwilę po otwarciu strony: czekamy na nie i nigdy nie odświeżamy w kółko
+  var czekaOd = Date.now(), pas = null, czek = setInterval(function () {
+    if (dol()) { clearInterval(czek); if (pas) pas.remove(); automat(); return; }
+    if (!pas && Date.now() - czekaOd > 3000) { pas = el('div', '', 'Tarcza ' + NR + '. Kliknij „Dołącz” u góry po prawej i wpisz hasło turnieju.'); pas.id = 'chldp'; pas.style.cssText = 'top:auto;bottom:3vh'; document.body.append(pas); }
+  }, 300);
+  function automat() {
   var o = el('div'), gora = el('div', 't', 'Tarcza ' + NR), n = el('div', 'n', 'Łączę się…'), m = el('div', 'm'); o.id = 'chld'; o.append(gora, n, m); document.body.append(o); przytrzymaj(gora, kod);
   function pokaz(a, b) { n.textContent = a; m.textContent = b || ''; }
   function pole(x) { return [].filter.call(document.querySelectorAll('.match_button[tpid]'), function (e) { var t = e.getAttribute('ttype'), p = e.getAttribute('tpid'), v = e.getAttribute('vstpid') || e.getAttribute('vsTpid'); return t === x.t && (+e.getAttribute('round') || 0) === (x.t === 'rr' ? +e.getAttribute('round') || 0 : x.r) && ((p === x.a && v === x.b) || (p === x.b && v === x.a)); }); }
@@ -87,4 +90,5 @@
     var w = wejdz(x); if (w === 'ok') { wchodzi = true; setTimeout(function () { location.reload(); }, 25000); return; }
     if (Date.now() - od > 40000) { if (w === 'inny') pokaz('Ten mecz jest na innym tablecie', x.na + ' – ' + x.nb); if (Date.now() - start > 60000) location.reload(); }
   }, 500);
+  }
 })();
